@@ -115,7 +115,7 @@ export default function EstadosPanel({ eventos, pasos }: Props) {
 
       {faltaSql && (
         <p className="text-sm bg-amber-50 text-amber-800 rounded-lg px-3 py-2 mb-2">
-          ⚠ Falta crear las tablas. Corré <code>supabase/resultados-oficiales.sql</code> en Supabase → SQL Editor.
+          ⚠ Falta crear las tablas. Corré <code>supabase/estados-corredor.sql</code> en Supabase → SQL Editor.
         </p>
       )}
 

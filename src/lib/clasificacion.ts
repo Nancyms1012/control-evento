@@ -1,5 +1,5 @@
 // Clasificación de una categoría (carrera) a partir de sus pasos y de los estados manuales
-// (-X lap, DNF, DSQ, DNS). La usan Control, Tracking, /vivo y /resultados.
+// (-X lap, DNF, DSQ, DNS). La usan Control, Trackingy /vivo.
 //
 // Reglas:
 // - La vuelta se RECALCULA por orden de tiempo (se ignora el campo `vuelta` guardado).
