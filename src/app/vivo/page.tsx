@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Fragment } from 'react';
 import { supabaseClient } from '@/lib/supabase-client';
+import { clasificar, formatoTiempo, textoDiferencia, EstadoReg, FilaClasif } from '@/lib/clasificacion';
 
 interface Paso {
   id: string;
@@ -16,22 +17,6 @@ interface Paso {
   es_rezagado: boolean;
 }
 
-interface VueltaDetalle {
-  vuelta: number;
-  acumulado: number;
-  parcial: number;
-  posicion: number;
-}
-
-interface Corredor {
-  dorsal: string;
-  nombre: string;
-  equipo: string;
-  vueltas: number;
-  tiempo_ultima: number;
-  detalle: VueltaDetalle[];
-}
-
 interface EventoTanda {
   id: string;
   categoria: string;
@@ -42,6 +27,7 @@ export default function VivoPage() {
   const [horaTanda, setHoraTanda] = useState<string>(''); // hora de salida de la tanda en curso
   const [eventosTanda, setEventosTanda] = useState<EventoTanda[]>([]); // categorías de esa tanda
   const [pasos, setPasos] = useState<Paso[]>([]); // pasos de TODA la tanda
+  const [estados, setEstados] = useState<EstadoReg[]>([]); // -X lap / DNF / DSQ / DNS
   const [cargando, setCargando] = useState(true);
   const [expandida, setExpandida] = useState<string | null>(null); // "carreraId|dorsal"
 
@@ -90,8 +76,11 @@ export default function VivoPage() {
           .select('*')
           .in('carrera_id', ids);
         setPasos((data || []) as Paso[]);
+        const est = await supabaseClient.from('estados_corredor').select('*').in('carrera_id', ids);
+        setEstados(est.error ? [] : ((est.data || []) as EstadoReg[]));
       } else {
         setPasos([]);
+        setEstados([]);
       }
     } catch (err) {
       console.error(err);
@@ -107,68 +96,10 @@ export default function VivoPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Clasificación de UNA categoría. La vuelta se RECALCULA por orden de tiempo
-  // (ignora el campo 'vuelta' guardado, que puede quedar mal si se digita fuera de orden).
-  const clasificacionDe = (carreraId: string): Corredor[] => {
-    const ps = pasos.filter((p) => p.carrera_id === carreraId);
-    if (ps.length === 0) return [];
-
-    const porDorsal = new Map<string, Paso[]>();
-    ps.forEach((p) => {
-      if (!porDorsal.has(p.dorsal)) porDorsal.set(p.dorsal, []);
-      porDorsal.get(p.dorsal)!.push(p);
-    });
-
-    // Acumulados por vuelta RECALCULADA (para la posición de pasada)
-    const acumPorVuelta = new Map<number, number[]>();
-    porDorsal.forEach((lista) => {
-      const ord = [...lista].sort((a, b) => a.tiempo_ms - b.tiempo_ms);
-      ord.forEach((p, i) => {
-        const v = i + 1;
-        if (!acumPorVuelta.has(v)) acumPorVuelta.set(v, []);
-        acumPorVuelta.get(v)!.push(p.tiempo_ms);
-      });
-    });
-    acumPorVuelta.forEach((arr) => arr.sort((a, b) => a - b));
-    const posEnVuelta = (v: number, t: number) => (acumPorVuelta.get(v) || []).indexOf(t) + 1;
-
-    const out: Corredor[] = [];
-    porDorsal.forEach((lista, dorsal) => {
-      const ordenados = [...lista].sort((a, b) => a.tiempo_ms - b.tiempo_ms);
-      let anterior = 0;
-      const detalle: VueltaDetalle[] = ordenados.map((p, i) => {
-        const v = i + 1;
-        const d = { vuelta: v, acumulado: p.tiempo_ms, parcial: p.tiempo_ms - anterior, posicion: posEnVuelta(v, p.tiempo_ms) };
-        anterior = p.tiempo_ms;
-        return d;
-      });
-      const ultimo = ordenados[ordenados.length - 1];
-      out.push({
-        dorsal,
-        nombre: ultimo.nombre,
-        equipo: ultimo.equipo,
-        vueltas: ordenados.length,
-        tiempo_ultima: ultimo.tiempo_ms,
-        detalle,
-      });
-    });
-    return out.sort((a, b) => {
-      if (a.vueltas !== b.vueltas) return b.vueltas - a.vueltas;
-      return a.tiempo_ultima - b.tiempo_ultima;
-    });
-  };
-
-  const formatoTiempo = (ms: number) => {
-    const totalSeg = Math.floor(ms / 1000);
-    const horas = Math.floor(totalSeg / 3600);
-    const min = Math.floor((totalSeg % 3600) / 60);
-    const seg = totalSeg % 60;
-    const cc = Math.floor((ms % 1000) / 10).toString().padStart(2, '0');
-    const mm = min.toString().padStart(2, '0');
-    const ss = seg.toString().padStart(2, '0');
-    if (horas > 0) return `${horas}:${mm}:${ss}.${cc}`;
-    return `${min}:${ss}.${cc}`;
-  };
+  // Clasificación de UNA categoría (ver src/lib/clasificacion.ts): la vuelta se recalcula por
+  // orden de tiempo y se aplican los estados manuales (-X lap, DNF, DSQ, DNS).
+  const clasificacionDe = (carreraId: string): FilaClasif[] =>
+    clasificar(pasos.filter((p) => p.carrera_id === carreraId), estados.filter((e) => e.carrera_id === carreraId)).filas;
 
   const hayDatos = eventosTanda.length > 0;
 
@@ -195,7 +126,7 @@ export default function VivoPage() {
           <div className="space-y-6">
             {eventosTanda.map((ev) => {
               const clasif = clasificacionDe(ev.id);
-              const vueltaActual = clasif.length > 0 ? Math.max(...clasif.map((c) => c.vueltas)) : 0;
+              const vueltaActual = clasif.length > 0 ? Math.max(...clasif.filter((c) => !c.estado).map((c) => c.vueltas), 0) : 0;
               return (
                 <div key={ev.id} className="bg-white text-gray-900 rounded-xl overflow-hidden shadow-2xl">
                   <div className="bg-[#1a4f8b] text-white px-4 py-3 flex items-center justify-between flex-wrap gap-1">
@@ -216,6 +147,7 @@ export default function VivoPage() {
                           <th className="px-4 py-2 text-left font-bold text-gray-700 hidden sm:table-cell">Equipo</th>
                           <th className="px-4 py-2 text-left font-bold text-gray-700">Vueltas</th>
                           <th className="px-4 py-2 text-left font-bold text-gray-700">Última vuelta</th>
+                          <th className="px-4 py-2 text-left font-bold text-gray-700">Dif.</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -226,20 +158,21 @@ export default function VivoPage() {
                           <Fragment key={c.dorsal}>
                             <tr
                               onClick={() => setExpandida(abierta ? null : claveFila)}
-                              className={`border-b border-gray-200 cursor-pointer hover:bg-blue-50 ${idx === 0 ? 'bg-yellow-50' : ''}`}
+                              className={`border-b border-gray-200 cursor-pointer hover:bg-blue-50 ${c.pos === 1 ? 'bg-yellow-50' : ''}`}
                             >
                               <td className="px-4 py-2 font-bold text-lg text-[#0d2240]">
-                                {abierta ? '▾ ' : ''}{idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : idx + 1}
+                                {abierta ? '▾ ' : ''}{c.pos == null ? '—' : c.pos === 1 ? '🥇' : c.pos === 2 ? '🥈' : c.pos === 3 ? '🥉' : c.pos}
                               </td>
                               <td className="px-4 py-2 font-bold text-lg">{c.dorsal}</td>
                               <td className="px-4 py-2">{c.nombre}</td>
                               <td className="px-4 py-2 text-gray-600 text-sm hidden sm:table-cell">{c.equipo}</td>
                               <td className="px-4 py-2 font-bold text-green-600">{c.vueltas}</td>
-                              <td className="px-4 py-2 font-mono">{c.tiempo_ultima > 0 ? formatoTiempo(c.tiempo_ultima) : '-'}</td>
+                              <td className="px-4 py-2 font-mono">{c.tiempo_ms != null && c.tiempo_ms > 0 ? formatoTiempo(c.tiempo_ms) : '-'}</td>
+                              <td className="px-4 py-2 font-mono text-xs">{c.estado ? <span className="px-2 py-0.5 rounded bg-red-100 text-red-800 font-semibold">{textoDiferencia(c)}</span> : textoDiferencia(c)}</td>
                             </tr>
                             {abierta && (
                               <tr className="bg-gray-50">
-                                <td colSpan={6} className="px-6 py-3">
+                                <td colSpan={7} className="px-6 py-3">
                                   <p className="text-xs font-semibold text-gray-600 mb-2">Desglose por vuelta · dorsal {c.dorsal}</p>
                                   <table className="w-full max-w-md text-xs">
                                     <thead>

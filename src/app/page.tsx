@@ -15,7 +15,7 @@ export default function Home() {
 
       {/* Main Content */}
       <div className="max-w-4xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Control de Carrera */}
           <Link href="/control">
             <div className="bg-white rounded-xl shadow-lg p-8 hover:shadow-2xl transition-shadow cursor-pointer">
@@ -66,6 +66,23 @@ export default function Home() {
               </div>
             </div>
           </Link>
+
+          {/* Resultados oficiales */}
+          <Link href="/resultados">
+            <div className="bg-white rounded-xl shadow-lg p-8 hover:shadow-2xl transition-shadow cursor-pointer">
+              <div className="text-5xl mb-4">🏆</div>
+              <h2 className="text-2xl font-bold text-[#0d2240] mb-2">Resultados</h2>
+              <p className="text-gray-600 text-sm mb-4">
+                Página oficial de tiempos: clasificación final por categoría, con descarga en CSV y PDF.
+              </p>
+              <div className="text-xs text-gray-500">
+                ✓ Publicados por el comisario
+                <br />
+                ✓ -X lap, DNF, DSQ, DNS
+                <br />✓ Detalle por vuelta
+              </div>
+            </div>
+          </Link>
         </div>
 
         {/* Info Box */}
@@ -94,7 +111,7 @@ export default function Home() {
             <li className="flex items-start">
               <span className="mr-3">4️⃣</span>
               <span>
-                <strong>Resultados:</strong> Al finalizar, se exporta y sube automáticamente a ANCM
+                <strong>Resultados:</strong> Al finalizar, el comisario revisa y publica cada categoría como oficial en <em>Resultados</em> (para publicar, abrir <code>/resultados?staff=1</code>)
               </span>
             </li>
           </ul>

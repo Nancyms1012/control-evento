@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import Link from 'next/link';
 import { supabaseClient } from '@/lib/supabase-client';
+import { clasificar, formatoTiempo, textoDiferencia, EstadoReg, FilaClasif } from '@/lib/clasificacion';
 
 interface Carrera {
   id: string;
@@ -26,28 +27,12 @@ interface Paso {
   es_rezagado: boolean;
 }
 
-interface VueltaDetalle {
-  vuelta: number;
-  acumulado: number; // tiempo del crono al cruzar esa vuelta
-  parcial: number; // lo que tardó esa vuelta (acumulado - acumulado anterior)
-  posicion: number; // posición en que cruzó esa vuelta (dentro de su categoría)
-}
-
-interface Corredor {
-  dorsal: string;
-  nombre: string;
-  equipo: string;
-  vueltas: number;
-  tiempo_ultima: number;
-  rezagado: boolean;
-  detalle: VueltaDetalle[];
-}
-
 export default function TrackingPage() {
   const [carreras, setCarreras] = useState<Carrera[]>([]);
   const [tandaClave, setTandaClave] = useState<string>(''); // "fecha|hora"
   const [filtroCategoria, setFiltroCategoria] = useState<string>(''); // '' = todas
   const [pasos, setPasos] = useState<Paso[]>([]); // pasos de TODA la tanda seleccionada
+  const [estados, setEstados] = useState<EstadoReg[]>([]); // -X lap / DNF / DSQ / DNS marcados
   const [cargando, setCargando] = useState(true);
   // Fila expandida: clave "carreraId|dorsal" para mostrar el desglose por vuelta
   const [expandida, setExpandida] = useState<string | null>(null);
@@ -140,88 +125,18 @@ export default function TrackingPage() {
         .order('tiempo_ms', { ascending: false });
       if (error) throw error;
       setPasos((data || []) as Paso[]);
+      // Estados manuales (si la tabla aún no existe, se ignora)
+      const est = await supabaseClient.from('estados_corredor').select('*').in('carrera_id', ids);
+      setEstados(est.error ? [] : ((est.data || []) as EstadoReg[]));
     } catch (err) {
       console.error(err);
     }
   };
 
-  // Clasificación de una categoría (carrera) concreta.
-  // IMPORTANTE: la vuelta se RECALCULA por orden de tiempo (acumulado), ignorando el
-  // campo 'vuelta' guardado (que puede quedar mal si se digita fuera de orden). Así el
-  // nº de vuelta y los parciales siempre son correctos, sin tiempos negativos.
-  const clasificacionDe = (carreraId: string): Corredor[] => {
-    const pasosCat = pasos.filter((p) => p.carrera_id === carreraId);
-    if (pasosCat.length === 0) return [];
-
-    // Agrupar por dorsal y ordenar sus pasos por TIEMPO
-    const porDorsal = new Map<string, Paso[]>();
-    pasosCat.forEach((p) => {
-      if (!porDorsal.has(p.dorsal)) porDorsal.set(p.dorsal, []);
-      porDorsal.get(p.dorsal)!.push(p);
-    });
-
-    // Para la posición por vuelta: juntar los acumulados de cada vuelta RECALCULADA.
-    // vueltaCalc(dorsal, i) = i+1 (orden por tiempo). Guardamos el acumulado del i-ésimo paso.
-    const acumuladosPorVuelta = new Map<number, number[]>();
-    porDorsal.forEach((lista) => {
-      const ord = [...lista].sort((a, b) => a.tiempo_ms - b.tiempo_ms);
-      ord.forEach((p, i) => {
-        const v = i + 1;
-        if (!acumuladosPorVuelta.has(v)) acumuladosPorVuelta.set(v, []);
-        acumuladosPorVuelta.get(v)!.push(p.tiempo_ms);
-      });
-    });
-    acumuladosPorVuelta.forEach((arr) => arr.sort((a, b) => a - b));
-    const posicionEnVuelta = (vueltaCalc: number, tiempo: number) =>
-      (acumuladosPorVuelta.get(vueltaCalc) || []).indexOf(tiempo) + 1;
-
-    const corredores: Corredor[] = [];
-    porDorsal.forEach((listaPasos, dorsal) => {
-      // Ordenar por TIEMPO (no por el campo vuelta) y renumerar 1,2,3...
-      const ordenados = [...listaPasos].sort((a, b) => a.tiempo_ms - b.tiempo_ms);
-      let anterior = 0;
-      const detalle: VueltaDetalle[] = ordenados.map((p, i) => {
-        const vueltaCalc = i + 1;
-        const d = {
-          vuelta: vueltaCalc,
-          acumulado: p.tiempo_ms,
-          parcial: p.tiempo_ms - anterior,
-          posicion: posicionEnVuelta(vueltaCalc, p.tiempo_ms),
-        };
-        anterior = p.tiempo_ms;
-        return d;
-      });
-      const ultimo = ordenados[ordenados.length - 1];
-      corredores.push({
-        dorsal,
-        nombre: ultimo.nombre,
-        equipo: ultimo.equipo,
-        vueltas: ordenados.length, // nº de vueltas = cantidad de pasos
-        tiempo_ultima: ultimo.tiempo_ms, // acumulado mayor
-        rezagado: ordenados.some((p) => p.es_rezagado),
-        detalle,
-      });
-    });
-
-    return corredores.sort((a, b) => {
-      if (a.vueltas !== b.vueltas) return b.vueltas - a.vueltas;
-      return a.tiempo_ultima - b.tiempo_ultima;
-    });
-  };
-
-  const formatoTiempo = (ms: number) => {
-    const totalSeg = Math.floor(ms / 1000);
-    const horas = Math.floor(totalSeg / 3600);
-    const min = Math.floor((totalSeg % 3600) / 60);
-    const seg = totalSeg % 60;
-    const centesimas = Math.floor((ms % 1000) / 10);
-    const mm = min.toString().padStart(2, '0');
-    const ss = seg.toString().padStart(2, '0');
-    const cc = centesimas.toString().padStart(2, '0');
-    // A partir de 1 hora muestra h:mm:ss.cc (ej. 1:09:47.xx); si no, m:ss.cc
-    if (horas > 0) return `${horas}:${mm}:${ss}.${cc}`;
-    return `${min}:${ss}.${cc}`;
-  };
+  // Clasificación de una categoría (carrera) concreta (ver src/lib/clasificacion.ts):
+  // la vuelta se recalcula por orden de tiempo y se aplican los estados manuales (-X lap, DNF...).
+  const clasificacionDe = (carreraId: string): FilaClasif[] =>
+    clasificar(pasos.filter((p) => p.carrera_id === carreraId), estados.filter((e) => e.carrera_id === carreraId)).filas;
 
   const listaTandas = Array.from(tandas.entries()).sort((a, b) => a[0].localeCompare(b[0]));
 
@@ -288,7 +203,7 @@ export default function TrackingPage() {
               .filter((c) => !filtroCategoria || c.id === filtroCategoria)
               .map((c) => {
               const clasif = clasificacionDe(c.id);
-              const maxV = clasif.length > 0 ? Math.max(...clasif.map((x) => x.vueltas)) : 0;
+              const maxV = clasif.length > 0 ? Math.max(...clasif.filter((x) => !x.estado).map((x) => x.vueltas), 0) : 0;
               return (
                 <div key={c.id} className="bg-white rounded-xl shadow-md overflow-hidden">
                   <div className="p-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between flex-wrap gap-2">
@@ -320,6 +235,7 @@ export default function TrackingPage() {
                             <th className="px-4 py-2 text-left font-semibold text-gray-700">Equipo</th>
                             <th className="px-4 py-2 text-left font-semibold text-gray-700">Vueltas</th>
                             <th className="px-4 py-2 text-left font-semibold text-gray-700">Última vuelta</th>
+                            <th className="px-4 py-2 text-left font-semibold text-gray-700">Dif.</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -330,24 +246,27 @@ export default function TrackingPage() {
                               <Fragment key={corredor.dorsal}>
                                 <tr
                                   onClick={() => setExpandida(abierta ? null : claveFila)}
-                                  className={`border-b border-gray-200 hover:bg-blue-50 cursor-pointer ${idx === 0 ? 'bg-yellow-50' : ''}`}
+                                  className={`border-b border-gray-200 hover:bg-blue-50 cursor-pointer ${corredor.pos === 1 ? 'bg-yellow-50' : ''}`}
                                   title="Clic para ver el desglose por vuelta"
                                 >
                                   <td className="px-4 py-3 text-gray-400 text-center">{abierta ? '▾' : '▸'}</td>
                                   <td className="px-4 py-3 font-bold text-lg text-[#0d2240]">
-                                    {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : idx + 1}
+                                    {corredor.pos == null ? '—' : corredor.pos === 1 ? '🥇' : corredor.pos === 2 ? '🥈' : corredor.pos === 3 ? '🥉' : corredor.pos}
                                   </td>
                                   <td className="px-4 py-3 font-bold text-lg">{corredor.dorsal}</td>
                                   <td className="px-4 py-3">{corredor.nombre}</td>
                                   <td className="px-4 py-3 text-gray-600 text-xs">{corredor.equipo}</td>
                                   <td className="px-4 py-3 font-bold text-green-600">{corredor.vueltas}</td>
                                   <td className="px-4 py-3 font-mono text-sm">
-                                    {corredor.vueltas > 0 ? formatoTiempo(corredor.tiempo_ultima) : '-'}
+                                    {corredor.vueltas > 0 && corredor.tiempo_ms != null ? formatoTiempo(corredor.tiempo_ms) : '-'}
+                                  </td>
+                                  <td className="px-4 py-3 font-mono text-xs">
+                                    {corredor.estado ? <span className="px-2 py-0.5 rounded bg-red-100 text-red-800 font-semibold">{textoDiferencia(corredor)}</span> : textoDiferencia(corredor)}
                                   </td>
                                 </tr>
                                 {abierta && (
                                   <tr className="bg-gray-50">
-                                    <td colSpan={7} className="px-6 py-3">
+                                    <td colSpan={8} className="px-6 py-3">
                                       <p className="text-xs font-semibold text-gray-600 mb-2">
                                         Desglose por vuelta · dorsal {corredor.dorsal}
                                       </p>

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabaseClient } from '@/lib/supabase-client';
 import Link from 'next/link';
+import EstadosPanel from './EstadosPanel';
 
 interface Evento {
   id: string;
@@ -727,6 +728,9 @@ export default function ControlPage() {
                   })}
                 </div>
               </div>
+
+              {/* Sacados (-X lap) y no finalizados (DNF/DSQ/DNS) */}
+              <EstadosPanel eventos={eventosActivos} pasos={pasos} />
             </div>
 
             {/* Cronómetro y entrada */}

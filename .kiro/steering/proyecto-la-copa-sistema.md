@@ -61,6 +61,15 @@ Clonar en el sandbox con `git clone https://github.com/Nancyms1012/<repo>.git`. 
 - Respaldos de las 2 fechas: `control-evento/respaldos/resultados_pasos.csv` y `resultados_backup.json` (819 pasos: 346 del 31/10 y 473 del 01/11).
 - Handoff histórico más largo: `control-evento/HANDOFF-CONTEXTO-ACTUAL.md`.
 
+## Resultados oficiales, -X lap y DNF (dic 2026)
+- SQL a correr UNA vez en Supabase: `control-evento/supabase/resultados-oficiales.sql` (tablas `estados_corredor` y `resultados_publicados`, RLS deshabilitado + policy anon). Mientras no se corra, las pantallas muestran un aviso y siguen funcionando.
+- `src/lib/clasificacion.ts`: ÚNICA fuente de la clasificación (vuelta recalculada por tiempo + estados). Orden: sin estado → -X lap → DNF → DSQ → DNS. X = vueltas del líder − vueltas del corredor (se puede forzar con `vueltas_perdidas`).
+- /control: panel "Sacados y no finalizados" (`control/EstadosPanel.tsx`): dorsal + estado (LAP/DNF/DSQ/DNS) + nota.
+- /tracking y /vivo: columna "Dif." con "+0:20.00", "-1 lap", "DNF"...
+- /resultados: página pública oficial. Solo muestra categorías publicadas (copia fija en `resultados_publicados.datos`). Modo comisario: `/resultados?staff=1` (sin enlace, sin clave: RLS está deshabilitado en todo el proyecto) con "Publicar como oficial / Actualizar / Retirar". CSV con `;` y BOM, e Imprimir/PDF del navegador.
+- Diseño pensado para replicar luego en Cronómetro de Ciclismo (XCM, atletismo): el snapshot guarda filas genéricas (pos, dorsal, vueltas, tiempo, estado).
+- Datos de la VII Fecha con problemas visibles al publicar: dorsal 752 aparece en Máster A con 1 vuelta ("Por definir") además de Máster B; dorsales 714 y 764 también con "Por definir".
+
 ## Correcciones de datos ya aplicadas (VII Fecha, vía API REST)
 - Dorsales viejos vaciados y dorsales de la VII cargados por cédula + categoría.
 - 5 inscripciones XCE creadas: Jeffrey Herrera, Enrique Artavia, Elber Herrera, Francisco Mora (Cyclocross Máster Masc) y Ean Sunsin (Cyclocross Élite Masc).
@@ -75,8 +84,8 @@ Clonar en el sandbox con `git clone https://github.com/Nancyms1012/<repo>.git`. 
 
 ## Pendientes
 1. Histórico automático: al cerrar una fecha, archivar inscripciones en `inscripciones_historico` antes de limpiar para la fecha nueva. Falta diseñar (propuesta: botón "Cerrar fecha" en el admin que copia `inscripciones` a la tabla histórica con el `fecha_evento` elegido).
-2. DNF y "-X lap" manual en control-evento (usar columna `estado` de `pasos_carrera`) y mostrarlo en Tracking. Se llevó en papel durante el evento.
+2. (HECHO, falta correr el SQL y probar en carrera) DNF y "-X lap" manual: tabla `estados_corredor`, panel en /control, columna Dif. en Tracking y /vivo.
 3. Mujeres de la tanda 8 (01/11): salieron +1:00 y no +1:30 como se cargó el desfase. Sin corregir (diferencia de 30 s en esos pasos).
 4. Tiempos de tanda 7 vueltas 2-4 (Máster B carrera 250c71d3 y Open 75c8c890): el desfase se aplicó solo a la vuelta 1. Nancy lo dejó así. Si se retoma, verificar antes por riesgo de doble resta.
-5. Página /resultados (rankings UCI con tabla de puntos de la Guía Técnica), pasos editables con audit trail, export CSV/PDF, integración ANCM.
+5. /resultados ya existe (oficial por categoría, CSV, imprimir). Faltan: puntos por categoría (tabla de la Guía Técnica), pasos editables con audit trail, integración ANCM y el enlace con el Cronómetro de Ciclismo.
 6. Respaldo periódico de resultados.
