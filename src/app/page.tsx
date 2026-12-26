@@ -18,8 +18,7 @@ export default function Home() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Control de Carrera */}
           <Link href="/control">
-            <div className="bg-white rounded-xl shadow-lg p-8 hover:shadow-2xl transition-shadow cursor-pointer">
-              <div className="text-5xl mb-4">🎯</div>
+            <div className="bg-white rounded-xl shadow-lg p-8 cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] hover:shadow-2xl hover:bg-[#F5EBFF] focus-visible:-translate-y-1 focus-visible:scale-[1.03] focus-visible:shadow-2xl focus-visible:bg-[#F5EBFF] active:scale-[1.03] active:shadow-2xl active:bg-[#F5EBFF]">
               <h2 className="text-2xl font-bold text-[#0d2240] mb-2">Control</h2>
               <p className="text-gray-600 text-sm mb-4">
                 Operador: digita dorsales en tiempo real. Cronómetro, edición y registro automático de vueltas.
@@ -35,8 +34,7 @@ export default function Home() {
 
           {/* Tracking en Vivo */}
           <Link href="/tracking">
-            <div className="bg-white rounded-xl shadow-lg p-8 hover:shadow-2xl transition-shadow cursor-pointer">
-              <div className="text-5xl mb-4">📊</div>
+            <div className="bg-white rounded-xl shadow-lg p-8 cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] hover:shadow-2xl hover:bg-[#CCFFFF] focus-visible:-translate-y-1 focus-visible:scale-[1.03] focus-visible:shadow-2xl focus-visible:bg-[#CCFFFF] active:scale-[1.03] active:shadow-2xl active:bg-[#CCFFFF]">
               <h2 className="text-2xl font-bold text-[#0d2240] mb-2">Tracking</h2>
               <p className="text-gray-600 text-sm mb-4">
                 Coordinador: ve posiciones en vivo, tabla clasificatoria, contador de vueltas.
@@ -52,8 +50,7 @@ export default function Home() {
 
           {/* Cronograma */}
           <Link href="/cronograma">
-            <div className="bg-white rounded-xl shadow-lg p-8 hover:shadow-2xl transition-shadow cursor-pointer">
-              <div className="text-5xl mb-4">⚙️</div>
+            <div className="bg-white rounded-xl shadow-lg p-8 cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] hover:shadow-2xl hover:bg-[#FFE0FF] focus-visible:-translate-y-1 focus-visible:scale-[1.03] focus-visible:shadow-2xl focus-visible:bg-[#FFE0FF] active:scale-[1.03] active:shadow-2xl active:bg-[#FFE0FF]">
               <h2 className="text-2xl font-bold text-[#0d2240] mb-2">Cronograma</h2>
               <p className="text-gray-600 text-sm mb-4">
                 Admin: gestiona horarios, categorías, duración de carreras y vueltas.
@@ -70,7 +67,7 @@ export default function Home() {
         </div>
 
         {/* Info Box */}
-        <div className="mt-12 bg-white bg-opacity-10 backdrop-blur rounded-xl p-8 border border-white border-opacity-20">
+        <div className="mt-12 bg-white/10 backdrop-blur rounded-xl p-8 border border-white/20">
           <h3 className="text-xl font-bold text-white mb-4">ℹ️ Cómo funciona</h3>
           <ul className="text-gray-200 space-y-2">
             <li className="flex items-start">
