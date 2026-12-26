@@ -30,6 +30,7 @@ export default function VivoPage() {
   const [estados, setEstados] = useState<EstadoReg[]>([]); // -X lap / DNF / DSQ / DNS
   const [cargando, setCargando] = useState(true);
   const [expandida, setExpandida] = useState<string | null>(null); // "carreraId|dorsal"
+  const [todasAbiertas, setTodasAbiertas] = useState(false); // mostrar las vueltas de todos los corredores
 
   // Detecta la TANDA EN CURSO por la hora de salida del evento al que pertenece el
   // paso más reciente, y muestra TODAS las categorías de esa tanda (ej. las dos Élite).
@@ -124,6 +125,15 @@ export default function VivoPage() {
           <p className="text-center text-blue-200 py-10">Aún no hay tiempos registrados.</p>
         ) : (
           <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-blue-200">
+              <span>Tocá un corredor para ver el tiempo de cada una de sus vueltas.</span>
+              <button
+                onClick={() => setTodasAbiertas((v) => !v)}
+                className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/30 text-white font-semibold hover:bg-white/20"
+              >
+                {todasAbiertas ? 'Ocultar vueltas de todos' : 'Ver vueltas de todos'}
+              </button>
+            </div>
             {eventosTanda.map((ev) => {
               const clasif = clasificacionDe(ev.id);
               const vueltaActual = clasif.length > 0 ? Math.max(...clasif.filter((c) => !c.estado).map((c) => c.vueltas), 0) : 0;
@@ -141,6 +151,7 @@ export default function VivoPage() {
                     <table className="w-full">
                       <thead className="bg-gray-100">
                         <tr>
+                          <th className="px-2 py-2 w-6"></th>
                           <th className="px-4 py-2 text-left font-bold text-gray-700">POS</th>
                           <th className="px-4 py-2 text-left font-bold text-gray-700">Dorsal</th>
                           <th className="px-4 py-2 text-left font-bold text-gray-700">Nombre</th>
@@ -153,15 +164,16 @@ export default function VivoPage() {
                       <tbody>
                         {clasif.map((c, idx) => {
                           const claveFila = `${ev.id}|${c.dorsal}`;
-                          const abierta = expandida === claveFila;
+                          const abierta = todasAbiertas || expandida === claveFila;
                           return (
                           <Fragment key={c.dorsal}>
                             <tr
                               onClick={() => setExpandida(abierta ? null : claveFila)}
                               className={`border-b border-gray-200 cursor-pointer hover:bg-blue-50 ${c.pos === 1 ? 'bg-yellow-50' : ''}`}
                             >
+                              <td className="px-2 py-2 text-gray-400 text-center">{abierta ? '▾' : '▸'}</td>
                               <td className="px-4 py-2 font-bold text-lg text-[#0d2240]">
-                                {abierta ? '▾ ' : ''}{c.pos == null ? '—' : c.pos === 1 ? '🥇' : c.pos === 2 ? '🥈' : c.pos === 3 ? '🥉' : c.pos}
+                                {c.pos == null ? '—' : c.pos === 1 ? '🥇' : c.pos === 2 ? '🥈' : c.pos === 3 ? '🥉' : c.pos}
                               </td>
                               <td className="px-4 py-2 font-bold text-lg">{c.dorsal}</td>
                               <td className="px-4 py-2">{c.nombre}</td>
@@ -172,7 +184,7 @@ export default function VivoPage() {
                             </tr>
                             {abierta && (
                               <tr className="bg-gray-50">
-                                <td colSpan={7} className="px-6 py-3">
+                                <td colSpan={8} className="px-6 py-3">
                                   <p className="text-xs font-semibold text-gray-600 mb-2">Desglose por vuelta · dorsal {c.dorsal}</p>
                                   <table className="w-full max-w-md text-xs">
                                     <thead>
