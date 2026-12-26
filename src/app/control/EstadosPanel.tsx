@@ -111,7 +111,7 @@ export default function EstadosPanel({ eventos, pasos }: Props) {
 
   return (
     <div className="border-t border-gray-100 pt-3 mt-3">
-      <p className="text-xs font-semibold text-gray-500 uppercase mb-2">Sacados y no finalizados (-X lap · DNF · DSQ · DNS)</p>
+      <p className="text-sm font-bold text-[#0d2240] uppercase mb-2 px-3 py-2 rounded-lg border border-[#0d2240] bg-[#CCFF33]">Sacados y no finalizados (-X lap · DNF · DSQ · DNS)</p>
 
       {faltaSql && (
         <p className="text-sm bg-amber-50 text-amber-800 rounded-lg px-3 py-2 mb-2">
