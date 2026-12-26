@@ -701,7 +701,7 @@ export default function ControlPage() {
 
               {/* Panel 80% en vivo por categoría */}
               <div className="border-t border-gray-100 pt-3">
-                <p className="text-xs font-semibold text-gray-500 uppercase mb-2">Regla del 80% (por categoría)</p>
+                <p className="text-sm font-bold text-[#0d2240] uppercase mb-2 px-3 py-2 rounded-lg border border-[#1a4f8b] bg-[#DFEAFF]">Regla del 80% (por categoría)</p>
                 <div className="space-y-1.5">
                   {eventosActivos.map((e) => {
                     const r = calculo80(e.id);
