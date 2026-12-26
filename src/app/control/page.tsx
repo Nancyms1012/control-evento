@@ -529,10 +529,10 @@ export default function ControlPage() {
   const listaTandas = Array.from(tandas.entries()).sort((a, b) => a[0].localeCompare(b[0]));
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="max-w-6xl mx-auto">
+    <div className={`bg-gray-50 p-4 min-h-screen ${controlActivo ? 'lg:h-screen lg:overflow-hidden' : ''}`}>
+      <div className={`max-w-6xl mx-auto ${controlActivo ? 'lg:h-full lg:flex lg:flex-col' : ''}`}>
         {/* Header */}
-        <div className="bg-[#0d2240] text-white rounded-xl p-6 mb-6 flex justify-between items-center">
+        <div className="bg-[#0d2240] text-white rounded-xl p-4 lg:p-5 mb-4 lg:mb-4 flex justify-between items-center lg:shrink-0">
           <div>
             <h1 className="text-3xl font-bold mb-2">Control de Carrera</h1>
             <p className="text-gray-300">VII Fecha Sarapiquí - La Copa</p>
@@ -660,9 +660,9 @@ export default function ControlPage() {
 
         {/* PASO 2: control en vivo */}
         {controlActivo && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] gap-6 items-start lg:items-stretch lg:flex-1 lg:min-h-0">
             {/* COLUMNA IZQUIERDA: un solo cuadro con tanda, regla del 80% y sacados (fijo al desplazarse) */}
-            <div className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+            <div className="lg:h-full lg:min-h-0 lg:overflow-y-auto">
             {/* Info de la tanda */}
             <div className="bg-white rounded-xl shadow-md p-6">
               <div className="flex flex-wrap justify-between items-start gap-x-5 gap-y-3 mb-3">
@@ -736,19 +736,20 @@ export default function ControlPage() {
             </div>
             </div>
 
-            {/* COLUMNA DERECHA: cronómetro, dorsal, pasos y cierre */}
-            <div className="space-y-6">
+            {/* COLUMNA DERECHA: cronómetro y dorsal FIJOS; solo la lista de pasos se desplaza */}
+            <div className="flex flex-col gap-6 lg:h-full lg:min-h-0">
             {/* Cronómetro y entrada */}
-            <div className="bg-white rounded-xl shadow-md p-6">
-              <div className="text-center mb-8">
+            <div className="bg-white rounded-xl shadow-md p-4 shrink-0 max-lg:sticky max-lg:top-0 max-lg:z-20">
+              <div className="text-center mb-3">
                 <p className="text-sm text-gray-500 mb-1">🚩 Salida: <span className="font-mono font-bold text-[#1a4f8b]">{horaSalidaStr()}</span></p>
-                <div className="text-6xl font-bold text-[#0d2240] font-mono mb-4">
+                <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+                <div className="text-5xl font-bold text-[#0d2240] font-mono">
                   {formatoTiempo(cronometroMs)}
                 </div>
                 {!salidaCerrada && (
                   <button
                     onClick={corriendo ? pausarCrono : reanudarCrono}
-                    className={`px-8 py-3 rounded-lg font-bold text-white text-lg ${
+                    className={`px-6 py-2 rounded-lg font-bold text-white text-lg ${
                       corriendo ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'
                     }`}
                   >
@@ -758,32 +759,35 @@ export default function ControlPage() {
                 {salidaCerrada && (
                   <p className="text-gray-500 font-semibold">Salida cerrada · tiempo final</p>
                 )}
+                </div>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Dorsal</label>
+              <div className="space-y-2">
+                <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Dorsal</label>
                   <input
                     type="text"
                     value={dorsal}
                     onChange={(e) => setDorsal(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && registrarPaso()}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-[#1a4f8b]"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-[#1a4f8b]"
                     placeholder="101"
                     autoFocus
                   />
-                  <p className="text-xs text-gray-500 mt-1">
-                    El sistema detecta la categoría del dorsal y registra el paso en la que corresponde.
-                  </p>
                 </div>
 
                 <button
                   onClick={registrarPaso}
                   disabled={guardando || !corriendo || !dorsal.trim()}
-                  className="w-full bg-[#1a4f8b] text-white font-bold py-3 rounded-lg hover:bg-[#0d2240] disabled:opacity-50"
+                  className="bg-[#1a4f8b] text-white font-bold py-2.5 px-6 rounded-lg hover:bg-[#0d2240] disabled:opacity-50 whitespace-nowrap"
                 >
                   {guardando ? 'Registrando...' : '✓ Registrar paso'}
                 </button>
+                </div>
+                <p className="text-xs text-gray-500">
+                  El sistema detecta la categoría del dorsal y registra el paso en la que corresponde.
+                </p>
 
                 {aviso && (
                   <p
@@ -800,8 +804,8 @@ export default function ControlPage() {
             </div>
 
             {/* Últimos pasos — con dos vistas (tabs) */}
-            <div className="bg-white rounded-xl shadow-md overflow-hidden">
-              <div className="p-4 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
+            <div className="bg-white rounded-xl shadow-md overflow-hidden flex flex-col lg:flex-1 lg:min-h-0">
+              <div className="p-4 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2 shrink-0">
                 <h2 className="text-lg font-bold text-[#0d2240]">Pasos ({pasos.length})</h2>
                 <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
                   <button
@@ -818,9 +822,9 @@ export default function ControlPage() {
                   </button>
                 </div>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto lg:flex-1 lg:overflow-y-auto lg:min-h-0">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-100">
+                  <thead className="bg-gray-100 sticky top-0 z-10">
                     <tr>
                       <th className="px-4 py-2 text-left font-semibold text-gray-700">#</th>
                       <th className="px-4 py-2 text-left font-semibold text-gray-700">Vuelta</th>
@@ -878,18 +882,18 @@ export default function ControlPage() {
               <>
                 <button
                   onClick={salirControl}
-                  className="w-full bg-red-600 text-white font-bold py-3 rounded-lg hover:bg-red-700"
+                  className="w-full bg-red-600 text-white font-bold py-3 rounded-lg hover:bg-red-700 shrink-0"
                 >
                   🏁 Cerrar salida
                 </button>
-                <p className="text-xs text-gray-500 text-center -mt-3">
+                <p className="text-xs text-gray-500 text-center -mt-3 shrink-0">
                   Detiene el crono y marca la salida como cerrada. Los tiempos quedan guardados.
                 </p>
               </>
             ) : (
               <button
                 onClick={volverASalidas}
-                className="w-full bg-gray-600 text-white font-bold py-3 rounded-lg hover:bg-gray-700"
+                className="w-full bg-gray-600 text-white font-bold py-3 rounded-lg hover:bg-gray-700 shrink-0"
               >
                 ← Volver a salidas
               </button>
