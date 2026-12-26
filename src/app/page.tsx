@@ -68,7 +68,7 @@ export default function Home() {
 
         {/* Info Box */}
         <div className="mt-12 bg-white/10 backdrop-blur rounded-xl p-8 border border-white/20">
-          <h3 className="text-xl font-bold text-white mb-4">ℹ️ Cómo funciona</h3>
+          <h3 className="text-xl font-bold text-white mb-4">Cómo funciona</h3>
           <ul className="text-gray-200 space-y-2">
             <li className="flex items-start">
               <span className="mr-3">1️⃣</span>
