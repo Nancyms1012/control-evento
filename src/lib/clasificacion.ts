@@ -140,8 +140,11 @@ export function clasificar(pasos: PasoBase[], estados: EstadoReg[] = []): Clasif
     n++;
     f.pos = n;
     if (f.estado === 'LAP') {
-      // X automático salvo que se haya forzado a mano
-      f.vueltas_perdidas = f.vueltas_perdidas > 0 ? f.vueltas_perdidas : Math.max(1, vueltasLider - f.vueltas);
+      // X automático salvo que se haya forzado a mano. Si todavía nadie registró vueltas, X no se puede
+      // calcular (0 = "-? lap"); si el corredor ya está al día con el líder, se cuenta al menos 1.
+      if (f.vueltas_perdidas <= 0) {
+        f.vueltas_perdidas = vueltasLider === 0 ? 0 : Math.max(1, vueltasLider - f.vueltas);
+      }
     } else {
       f.vueltas_perdidas = Math.max(0, vueltasLider - f.vueltas);
       if (lider && f.vueltas === vueltasLider && f.tiempo_ms != null && f !== lider) {
@@ -156,7 +159,8 @@ export function clasificar(pasos: PasoBase[], estados: EstadoReg[] = []): Clasif
 // Texto corto del estado/diferencia de una fila: "-2 lap", "DNF", "+0:23.45", ""
 export function textoDiferencia(f: FilaClasif): string {
   if (f.estado === 'DNF' || f.estado === 'DSQ' || f.estado === 'DNS') return f.estado;
-  if (f.estado === 'LAP' || f.vueltas_perdidas > 0) return `-${f.vueltas_perdidas} lap`;
+  if (f.estado === 'LAP') return f.vueltas_perdidas > 0 ? `-${f.vueltas_perdidas} lap` : '-? lap';
+  if (f.vueltas_perdidas > 0) return `-${f.vueltas_perdidas} lap`;
   if (f.dif_ms != null) return '+' + formatoTiempo(f.dif_ms);
   return '';
 }
