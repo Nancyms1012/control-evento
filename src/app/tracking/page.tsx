@@ -69,9 +69,14 @@ export default function TrackingPage() {
       const lista = (data || []) as Carrera[];
       setCarreras(lista);
       carrerasRef.current = lista; // mantener la ref actualizada para el polling
-      // Seleccionar la primera tanda disponible
+      // Seleccionar la tanda donde se registró el último paso (la que está en curso); si no hay pasos, la primera
       if (lista.length > 0) {
-        const clave = `${lista[0].fecha}|${lista[0].hora_salida}`;
+        let base = lista[0];
+        const { data: ultimo } = await supabaseClient
+          .from('pasos_carrera').select('carrera_id').order('timestamp', { ascending: false }).limit(1).maybeSingle();
+        const enCurso = ultimo && lista.find((c) => c.id === ultimo.carrera_id);
+        if (enCurso) base = enCurso;
+        const clave = `${base.fecha}|${base.hora_salida}`;
         setTandaClave(clave);
         tandaRef.current = clave;
         // Pasar la lista recién traída (el estado 'carreras' aún no se actualizó)
