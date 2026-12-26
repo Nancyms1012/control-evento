@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { supabaseClient } from '@/lib/supabase-client';
 // Solo categorías de La Copa (el control de tiempos no incluye Copa Kids)
 import { CATEGORIAS_CARRERA } from '@/lib/categorias';
+import { estadoArchivo } from '@/lib/archivo';
+import ArchivarFecha from './ArchivarFecha';
 
 interface Evento {
   id: string;
@@ -127,6 +129,18 @@ export default function CronogramaPage() {
   // Eliminar TODOS los eventos del cronograma (con doble confirmación)
   const eliminarTodos = async () => {
     if (eventos.length === 0) return;
+    // Protección: borrar el cronograma también borra sus pasos. Se avisa si no están archivados.
+    try {
+      const a = await estadoArchivo(eventos.map((e) => e.id));
+      if (a.sinTabla || a.faltanCategorias > 0 || a.faltanPasos > 0) {
+        const motivo = a.sinTabla
+          ? 'Todavía no existe el histórico (falta correr supabase/historico-fechas.sql).'
+          : `Hay datos SIN ARCHIVAR (${a.faltanCategorias} categorías, ${a.faltanPasos} pasos).`;
+        if (!confirm(`⚠ ${motivo}\n\nSi eliminás ahora se PIERDEN los tiempos de esos eventos.\nRecomendado: cancelá y usá "Archivar fecha" primero.\n\n¿Eliminar de todos modos?`)) return;
+      }
+    } catch {
+      if (!confirm('No pude verificar si la fecha está archivada. ¿Eliminar de todos modos?')) return;
+    }
     if (!confirm(`¿Eliminar TODOS los eventos del cronograma (${eventos.length})?\n\nEsto NO se puede deshacer.`)) return;
     if (!confirm('Confirmá otra vez: se borrarán todos los eventos programados.')) return;
     try {
@@ -595,6 +609,7 @@ export default function CronogramaPage() {
 
           {/* Listado */}
           <div className="lg:col-span-2">
+            <ArchivarFecha eventos={eventos} />
             <div className="bg-white rounded-xl shadow-md overflow-hidden">
               <div className="p-6 border-b border-gray-200 flex items-center justify-between gap-2">
                 <h2 className="text-lg font-bold text-[#0d2240]">

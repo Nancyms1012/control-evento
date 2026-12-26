@@ -69,6 +69,11 @@ Clonar en el sandbox con `git clone https://github.com/Nancyms1012/<repo>.git`. 
 - Datos de la VII Fecha con problemas: dorsal 752 aparece en Máster A con 1 vuelta ("Por definir") además de Máster B; dorsales 714 y 764 también con "Por definir".
 - El Cronómetro de Ciclismo tendrá su propia página oficial de tiempos, separada de La Copa (decisión de Nancy, dic 2026).
 
+## Archivo de fechas (dic 2026)
+- Decisión de Nancy: los datos de cada fecha SE ARCHIVAN (no se borran). SQL a correr una vez: `control-evento/supabase/historico-fechas.sql` (tablas `historico_cronograma`, `historico_pasos`, `historico_estados`: id original, `carrera_id`, `fecha_evento` ('VII'...), fila completa en `datos` jsonb, sin FK).
+- /cronograma tiene el panel "📦 Archivar fecha" (`ArchivarFecha.tsx`, lógica en `src/lib/archivo.ts`): copia la fecha elegida al histórico y VERIFICA conteos. "Eliminar todo" avisa y pide confirmación extra si hay datos sin archivar (borrar cronograma borra sus pasos por la FK en cascada).
+- Pendiente: archivar la VII Fecha (31/10 = 25 categorías y 346 pasos; 01/11 = 18 categorías y 473 pasos; etiqueta 'VII') en cuanto Nancy corra el SQL. Respaldo extra en `respaldos/`.
+
 ## Correcciones de datos ya aplicadas (VII Fecha, vía API REST)
 - Dorsales viejos vaciados y dorsales de la VII cargados por cédula + categoría.
 - 5 inscripciones XCE creadas: Jeffrey Herrera, Enrique Artavia, Elber Herrera, Francisco Mora (Cyclocross Máster Masc) y Ean Sunsin (Cyclocross Élite Masc).
@@ -82,7 +87,7 @@ Clonar en el sandbox con `git clone https://github.com/Nancyms1012/<repo>.git`. 
 - Hay archivos sueltos `_*.json` y `_cargar_vi.mjs` en `/projects/sandbox/` (datos temporales de cargas). No son parte de ningún repo.
 
 ## Pendientes
-1. Histórico automático: al cerrar una fecha, archivar inscripciones en `inscripciones_historico` antes de limpiar para la fecha nueva. Falta diseñar (propuesta: botón "Cerrar fecha" en el admin que copia `inscripciones` a la tabla histórica con el `fecha_evento` elegido).
+1. Histórico: cronograma/pasos YA tienen "Archivar fecha" (ver arriba). Falta lo mismo para `inscripciones` (archivar en `inscripciones_historico` antes de limpiar para la fecha nueva). Falta diseñar (propuesta: botón "Cerrar fecha" en el admin que copia `inscripciones` a la tabla histórica con el `fecha_evento` elegido).
 2. (HECHO; falta correr `supabase/estados-corredor.sql` y probar en carrera) DNF y "-X lap" manual.
 3. Mujeres de la tanda 8 (01/11): salieron +1:00 y no +1:30 como se cargó el desfase. Sin corregir (diferencia de 30 s en esos pasos).
 4. Tiempos de tanda 7 vueltas 2-4 (Máster B carrera 250c71d3 y Open 75c8c890): el desfase se aplicó solo a la vuelta 1. Nancy lo dejó así. Si se retoma, verificar antes por riesgo de doble resta.
