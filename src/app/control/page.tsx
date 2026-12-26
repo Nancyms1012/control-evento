@@ -530,7 +530,7 @@ export default function ControlPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 p-4">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="bg-[#0d2240] text-white rounded-xl p-6 mb-6 flex justify-between items-center">
           <div>
@@ -660,32 +660,34 @@ export default function ControlPage() {
 
         {/* PASO 2: control en vivo */}
         {controlActivo && (
-          <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            {/* COLUMNA IZQUIERDA: un solo cuadro con tanda, regla del 80% y sacados (fijo al desplazarse) */}
+            <div className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
             {/* Info de la tanda */}
             <div className="bg-white rounded-xl shadow-md p-6">
-              <div className="flex justify-between items-start mb-3">
+              <div className="flex flex-wrap justify-between items-start gap-x-5 gap-y-3 mb-3">
                 <div>
                   <p className="text-gray-600 text-sm">Tanda</p>
-                  <p className="text-2xl font-bold text-[#0d2240]">
+                  <p className="text-xl font-bold text-[#0d2240] whitespace-nowrap">
                     {tandas.get(tandaSeleccionada!)?.hora} · {tandas.get(tandaSeleccionada!)?.fecha}
                   </p>
                 </div>
                 <div className="text-center">
                   <p className="text-gray-600 text-sm">Salida (banderazo)</p>
-                  <p className="text-xl font-bold text-[#1a4f8b] font-mono">🚩 {horaSalidaStr()}</p>
+                  <p className="text-xl font-bold text-[#1a4f8b] font-mono whitespace-nowrap">🚩 {horaSalidaStr()}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-gray-600 text-sm">Estado</p>
-                  <p className={`text-xl font-bold ${salidaCerrada ? 'text-gray-500' : corriendo ? 'text-green-600' : 'text-yellow-600'}`}>
+                  <p className={`text-xl font-bold whitespace-nowrap ${salidaCerrada ? 'text-gray-500' : corriendo ? 'text-green-600' : 'text-yellow-600'}`}>
                     {salidaCerrada ? '🏁 Cerrada' : corriendo ? 'EN VIVO' : 'Parado'}
                   </p>
                 </div>
                 {salidaCerrada ? (
-                  <button onClick={volverASalidas} className="bg-gray-600 text-white px-3 py-1.5 rounded-lg hover:bg-gray-700 font-medium ml-4 text-sm whitespace-nowrap">
+                  <button onClick={volverASalidas} className="bg-gray-600 text-white px-3 py-1.5 rounded-lg hover:bg-gray-700 font-medium sm:ml-auto text-sm whitespace-nowrap">
                     ← Volver a salidas
                   </button>
                 ) : (
-                  <button onClick={salirControl} className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 font-medium ml-4 text-sm whitespace-nowrap">
+                  <button onClick={salirControl} className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 font-medium sm:ml-auto text-sm whitespace-nowrap">
                     🏁 Cerrar salida
                   </button>
                 )}
@@ -732,9 +734,12 @@ export default function ControlPage() {
               {/* Sacados (-X lap) y no finalizados (DNF/DSQ/DNS) */}
               <EstadosPanel eventos={eventosActivos} pasos={pasos} />
             </div>
+            </div>
 
+            {/* COLUMNA DERECHA: cronómetro, dorsal, pasos y cierre */}
+            <div className="space-y-6">
             {/* Cronómetro y entrada */}
-            <div className="bg-white rounded-xl shadow-md p-8">
+            <div className="bg-white rounded-xl shadow-md p-6">
               <div className="text-center mb-8">
                 <p className="text-sm text-gray-500 mb-1">🚩 Salida: <span className="font-mono font-bold text-[#1a4f8b]">{horaSalidaStr()}</span></p>
                 <div className="text-6xl font-bold text-[#0d2240] font-mono mb-4">
@@ -889,6 +894,7 @@ export default function ControlPage() {
                 ← Volver a salidas
               </button>
             )}
+            </div>
           </div>
         )}
       </div>
